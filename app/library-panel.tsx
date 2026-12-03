@@ -1,11 +1,11 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {entries,update,remove,type Entry} from '../lib/library';
-function Thumb({blob}:{blob:Blob}){const [url,set]=useState('');useEffect(()=>{const u=URL.createObjectURL(blob);set(u);return()=>URL.revokeObjectURL(u)},[blob]);return url?<img src={url} width="72" alt=""/>:null}
+function Thumb({blob}:{blob:Blob}){const [url,set]=useState('');useEffect(()=>{const u=URL.createObjectURL(blob);queueMicrotask(()=>set(u));return()=>URL.revokeObjectURL(u)},[blob]);return url?<img src={url} width="72" alt=""/>:null}
 export function LibraryPanel(){
  const [rows,set]=useState<Entry[]>([]),[query,search]=useState(''),[favorites,fav]=useState(false),[msg,note]=useState('');
  async function refresh(){try{set((await entries()).sort((a,b)=>b.date-a.date))}catch{note('Local storage could not be opened.')}}
- useEffect(()=>{void refresh()},[]);
+ useEffect(()=>{queueMicrotask(()=>void refresh())},[]);
  const visible=rows.filter(r=>(!favorites||r.favorite)&&(r.name+' '+r.pack).toLowerCase().includes(query.toLowerCase()));
  async function zip(){
   try{const {zipSync,strToU8}=await import('fflate');const files:Record<string,Uint8Array>={};

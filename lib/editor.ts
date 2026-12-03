@@ -1,6 +1,6 @@
 import type {Media} from './media-engine';
 import {personProvider,type SubjectMode,type SegmentationProvider} from './person-provider';
-export const defaults={person:false,mode:"all" as SubjectMode,quality:"Balanced",selected:[15] as number[],color:'#ffffff',replace:false,padding:4,angle:0,zoom:1,
+export const defaults={person:false,mode:"all" as SubjectMode,quality:"Balanced",points:[] as {x:number;y:number}[],selected:[15] as number[],color:'#ffffff',replace:false,padding:4,angle:0,zoom:1,
  flip:false,flipY:false,brightness:1,contrast:1,saturation:1,caption:'',fontSize:32,ink:'#ffffff',speed:1,reverse:false,still:false};
 export type Edits=typeof defaults;
 export function editedMedia(media:Media,options:Edits,start:number,end:number,signal:AbortSignal){
@@ -18,7 +18,7 @@ export function editedMedia(media:Media,options:Edits,start:number,end:number,si
   const frame=await media.at(time);
   ctx.clearRect(0,0,width,height);ctx.drawImage(frame,0,0,width,height);
   if(options.person){
-   provider??=await personProvider(options.mode,options.quality,options.selected);
+   provider??=await personProvider(options.mode,options.quality,options.selected,options.points);
    const mask=await provider.mask(input,time);
    signal.throwIfAborted();
    ctx.save();ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,width,height);ctx.restore();

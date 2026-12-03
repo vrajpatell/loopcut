@@ -34,12 +34,8 @@ export async function fromLink(text,resolveXPost) {
     if(id)u=new URL('https://media.giphy.com/media/'+id+'/giphy.gif');
   }
   const proxy=/^(?:video\.twimg\.com|pbs\.twimg\.com|(?:i|media\d*)\.giphy\.com|media\.tenor\.com)$/.test(u.hostname);
-  try{return await fetchMedia(u.href);}
-  catch(e){
-    if(proxy)return fetchMedia('/api/source?url='+encodeURIComponent(u.href));
-    if(e instanceof TypeError)throw Error('This host blocks direct imports. Download the file and use Upload file.');
-    throw e;
-  }
+  if(proxy){try{return await fetchMedia(u.href);}catch{/* Use the validated relay. */}}
+  return fetchMedia('/api/source?url='+encodeURIComponent(u.href));
 }
 function gifSource(buffer){
   const gif=parseGIF(buffer),frames=gif.frames.filter(f=>f.image);

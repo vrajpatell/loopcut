@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {StickerCard} from './sticker-card';
@@ -12,5 +13,5 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 export default async function Shared({params}:Props){
   const {id}=await params;
   if(!validId(id))notFound();
-  return <main className="share-page"><a className="brand-link brand" href="/"><img src="/favicon.svg" alt=""/>Loopcut.</a><section className="panel"><div className="panel-head"><h1>A sticker for you</h1></div><StickerCard id={id}/></section></main>;
+  return <main className="share-page"><Link className="brand-link brand" href="/"><img src="/favicon.svg" alt=""/>Loopcut.</Link><section className="panel"><div className="panel-head"><h1>A sticker for you</h1></div><StickerCard id={id}/></section></main>;
 }

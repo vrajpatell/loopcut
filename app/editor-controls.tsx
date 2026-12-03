@@ -8,8 +8,9 @@ export function EditorControls({value,change,undo,redo,canUndo,canRedo,animated}
   return <label>{label}<input type="range" min={min} max={max} step={step} value={Number(value[key])} onChange={e=>set(key,+e.target.value)}/><output>{String(value[key])}</output></label>;
  }
  return <div className="editor-controls"><label className="ai-toggle"><input type="checkbox" checked={value.person} onChange={e=>set('person',e.target.checked)}/> Remove background (AI)</label>
- {value.person&&<div className="settings"><label>Keep<select value={value.mode} onChange={e=>set('mode',e.target.value as Edits['mode'])}>{Object.entries({all:'All recognized subjects',main:'Dominant subject class',person:'People',animals:'Animals',objects:'Objects',selected:'Selected categories'}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+ {value.person&&<div className="settings"><label>Keep<select value={value.mode} onChange={e=>set('mode',e.target.value as Edits['mode'])}>{Object.entries({all:'All recognized subjects',main:'Main subject',tap:'Tap subjects in preview',person:'People',animals:'Animals',objects:'Objects',selected:'Selected categories'}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
  <label>Mask quality<select value={value.quality} onChange={e=>set('quality',e.target.value)}>{['Fast','Balanced','High quality'].map(v=><option key={v}>{v}</option>)}</select></label>
+ {value.mode==='tap'&&<p>Tap each subject on the original preview, then turn off Preview original. <button onClick={()=>set('points',[])}>Clear selection ({value.points.length})</button></p>}
  {value.mode==='selected'&&<fieldset><legend>Subject categories</legend>{classes.slice(1).map((v,i)=><label key={v}><input type="checkbox" checked={value.selected.includes(i+1)} onChange={e=>set('selected',e.target.checked?[...value.selected,i+1]:value.selected.filter(id=>id!==i+1))}/>{v}</label>)}</fieldset>}</div>}
  <details><summary>Adjust appearance and playback</summary><div className="settings adjustments">
  {slider('padding','Padding (%)',0,30,1)}{slider('angle','Rotate (°)',-180,180,5)}{slider('zoom','Zoom',.5,2,.05)}

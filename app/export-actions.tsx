@@ -6,10 +6,10 @@ export function ExportActions({blob,url,name,format}:{blob:Blob;url:string;name:
  const filename=(name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,70)||'LoopCut')+'.webp';
  const file=()=>new File([blob],filename,{type:'image/webp'});
  useEffect(()=>{
-  setShare(Boolean(navigator.canShare?.({files:[file()]})));
+  queueMicrotask(()=>{setShare(Boolean(navigator.canShare?.({files:[new File([blob],filename,{type:'image/webp'})]})));
   setCopy(Boolean(navigator.clipboard?.write&&window.ClipboardItem?.supports?.('image/webp')));
-  setPng(Boolean(navigator.clipboard?.write&&window.ClipboardItem?.supports?.('image/png')));
- },[blob]);
+  setPng(Boolean(navigator.clipboard?.write&&window.ClipboardItem?.supports?.('image/png')));});
+ },[blob,filename]);
  async function act(kind:string){
   try{
    if(kind==='share'){await navigator.share({files:[file()]});setMessage('Share sheet closed.');}
