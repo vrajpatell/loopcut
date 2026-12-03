@@ -1,0 +1,7 @@
+import Link from 'next/link';
+export const metadata={title:'LoopCut guide and privacy'};
+export default function Guide(){return <main className="share-page"><Link href="/">← Studio</Link><h1>Using LoopCut</h1>
+<section className="guide"><h2>Create a sticker</h2><ol><li>Upload a photo, GIF or video, or load a public media link you have permission to use.</li><li>Trim the clip. Turn on Remove background to keep people, animals or selected subjects. Preview your edits.</li><li>Choose the WhatsApp canvas and create the sticker. Download the WebP, or use a copy or share action your browser offers.</li></ol>
+<h2>Can I paste an animated sticker into WhatsApp?</h2><p>WhatsApp decides how pasted and shared content appears. Copy static image copies one frame. WebP download preserves the animation. For the native sticker creator on a supported version, open a chat, tap the sticker icon, choose Create, and pick a supported item from your gallery.</p>
+<h2>Media and privacy</h2><p>Your browser decodes, edits and encodes the media. Link imports send the URL to the media host and may use the LoopCut relay. Closing the session releases working media. Saving to My library stores the finished sticker in your browser until you delete it. The creation counter uses a random export receipt. Downloads and copies remain under your control.</p>
+<h2>Terms of use</h2><p>Use media you own or have permission to process and share. Public URL imports depend on the source allowing access. LoopCut is independent of WhatsApp.</p></section></main>}

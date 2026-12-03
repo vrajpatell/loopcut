@@ -1,0 +1,14 @@
+{
+  "name": "sites-worker-esm-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs",
+    "prebuild": "esbuild src/service.js --bundle --format=esm --platform=browser --target=es2022 --outfile=worker/index.js"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "jose": "^6.2.18"
+  }
+}
