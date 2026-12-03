@@ -80,9 +80,9 @@ export async function openMedia(blob){
       async at(sec){const t=Math.min(sec,Math.max(0,video.duration-0.001));if(Math.abs(video.currentTime-t)>0.0001)await eventOnce(video,'seeked',()=>{video.currentTime=t;});return video;}};
   }catch(e){close();throw e;}
 }
-export function draw(ctx,media,frame,fit) {
+export function draw(ctx,media,frame,fit,inset=0) {
   const {width,height}=ctx.canvas;ctx.clearRect(0,0,width,height);
-  const ratio=(fit==='fill'?Math.max:Math.min)(width/media.width,height/media.height);
+  const ratio=(fit==='fill'?Math.max:Math.min)((width-2*inset)/media.width,(height-2*inset)/media.height);
   const w=media.width*ratio,h=media.height*ratio;ctx.drawImage(frame,(width-w)/2,(height-h)/2,w,h);
 }
 const ascii=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
@@ -129,12 +129,12 @@ export async function exportSticker(media,start,end,fit,progress,side=512,budget
     };
     report(0);
     for(let i=0;i<count;i++){
-      const frame=await media.at(start+i*duration/count);draw(ctx,media,frame,fit);
-      if(whatsapp){
-        // A transparent two-pixel safety margin around the entire fitted frame.
-        const inner=canvas(width-4,height-4);inner.getContext('2d').drawImage(output,0,0,inner.width,inner.height);
-        ctx.clearRect(0,0,width,height);ctx.drawImage(inner,2,2);inner.width=1;
-      }
+      const frame=await media.at(start+i*duration/count);draw(ctx,media,frame,fit,whatsapp?2:0);
+      // Resolve deferred draws before serialization. A valid WebP container can still be an empty frame.
+      const pixels=ctx.getImageData(0,0,width,height).data;
+      let visible=false;
+      for(let a=3;a<pixels.length;a+=4){if(pixels[a]){visible=true;break;}}
+      if(!visible)throw Error('The frame is fully transparent. Adjust the selection or keep the original background.');
       const bytes=await encode(output,q);
       const ms=Math.round((i+1)*duration*1000/count)-Math.round(i*duration*1000/count);
       const previous=frames.at(-1);

@@ -8,13 +8,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--url', default='http://127.0.0.1:3045')
 parser.add_argument('--browser', choices=['chromium', 'firefox', 'webkit'], default='chromium')
 parser.add_argument('--executable')
 parser.add_argument('--evidence', type=Path)
+parser.add_argument('--original', action='store_true', help='Exercise the original-background path, without model inference.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 portrait = root / 'docs/examples/source.jpg'
@@ -44,8 +45,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
     for file, mode, name in [(portrait,'person','portrait'),(gif,'all','animation')]:
         page.locator('input[type=file]').first.set_input_files(file)
         page.get_by_label(file.name+' sticker preview').wait_for()
-        page.get_by_text('Remove background (AI)').check()
-        page.locator('select').filter(has=page.locator('option[value=person]')).select_option(mode)
+        if not args.original:
+            page.get_by_text('Remove background (AI)').check()
+            page.locator('select').filter(has=page.locator('option[value=person]')).select_option(mode)
         start = time.monotonic()
         page.get_by_role('button',name='Create sticker',exact=True).click()
         button = page.get_by_text('Download sticker',exact=True)
@@ -76,12 +78,12 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         page.get_by_text('Already in your library.',exact=True).wait_for()
         page.get_by_role('button',name='Close dialog').click()
     page.get_by_text('My library',exact=True).click()
-    assert page.locator('.library-row').count()==2
+    expect(page.locator('.library-row')).to_have_count(2)
     with page.expect_download() as zipped:
         page.get_by_text('Download collection ZIP').click()
     import zipfile
     with zipfile.ZipFile(zipped.value.path()) as z:
         assert len(json.loads(z.read('stickers.json')))==2
     assert not errors,errors
-    print(json.dumps({'browser':browser.version,'results':results},indent=2))
+    print(json.dumps({'browser':browser.version,'remove_background':not args.original,'results':results},indent=2))
     browser.close()

@@ -38,8 +38,10 @@ The checked-in evidence comes from the actual local production build and browser
 
 | Fixture | Frames | Dimensions | Duration | File bytes | Export |
 | --- | ---: | --- | ---: | ---: | ---: |
-| Portrait JPEG, person model | 1 | 512 × 512 | still | 21,238 | 1.84 s |
-| Moving portrait GIF, DeepLab | 5 | 512 × 512 | 600 ms | 105,090 | 3.21 s |
+| Portrait JPEG, person model | 1 | 512 × 512 | still | 21,982 | 2.05 s |
+| Moving portrait GIF, DeepLab | 5 | 512 × 512 | 600 ms | 111,646 | 3.27 s |
+
+WebKit 26.5 also passed both model exports, per-frame alpha checks, opt-in library persistence within the session, duplicate checks and ZIP extraction. Its outputs measured 22,558 and 113,318 bytes. An initial WebKit run exposed a blank-canvas serialization issue; the final encoder draws the inset directly and reads the pixels before encoding. IndexedDB now stores bytes portably and can read previously saved blobs. In this Linux headless Firefox environment, the AI provider could not initialize. Firefox 153 passed the original-background export, alpha, collection and ZIP flow. Actual iOS Safari and WhatsApp remain untested.
 
 Screenshot evidence: [portrait](examples/portrait-mobile.png) and [animated](examples/animation-mobile.png). The photo is the US Navy portrait of Grace Hopper distributed in Matplotlib sample data. The GIF fixture translates that portrait; these measurements do not establish accuracy on independent subjects or real occlusions.
 
