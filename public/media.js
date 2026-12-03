@@ -1,3 +1,4 @@
+import {inspectSticker} from './validate.mjs';
 import {parseGIF,decompressFrame} from './vendor/gif.js';
 import {defaultOptions} from './vendor/webp-options.js';
 
@@ -67,14 +68,18 @@ export async function openMedia(blob){
   const bytes=new Uint8Array(await blob.slice(0,16).arrayBuffer());
   if(String.fromCharCode(...bytes.slice(0,3))==='GIF')return gifSource(await blob.arrayBuffer());
   const url=URL.createObjectURL(blob);
-  if(blob.type.startsWith('image/')){
-    const img=new Image();try{await eventOnce(img,'load',()=>img.src=url);return {width:img.width,height:img.height,duration:0,animated:false,kind:'Image',at:()=>img,close:()=>URL.revokeObjectURL(url)};}catch(e){URL.revokeObjectURL(url);throw e;}
+  const signature=String.fromCharCode(...bytes);
+  const still=signature.startsWith('\x89PNG\r\n\x1a\n') || (bytes[0]===255&&bytes[1]===216&&bytes[2]===255) || (signature.startsWith('RIFF')&&signature.slice(8,12)==='WEBP');
+  if(!still && !(signature.slice(4,8)==='ftyp'||(bytes[0]===26&&bytes[1]===69&&bytes[2]===223&&bytes[3]===163))){URL.revokeObjectURL(url);throw Error('Choose a PNG, JPEG, GIF, WebP, MP4, MOV or WebM file.');}
+  if(still){
+    const img=new Image();try{await eventOnce(img,'load',()=>img.src=url);if(img.width*img.height>16000000)throw Error('Choose an image below 16 megapixels.');return {width:img.width,height:img.height,duration:0,animated:false,kind:'Image',at:()=>img,close:()=>URL.revokeObjectURL(url)};}catch(e){URL.revokeObjectURL(url);throw e;}
   }
   const video=document.createElement('video');video.preload='auto';video.muted=true;video.playsInline=true;
   const close=()=>{video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);};
   try{
     await eventOnce(video,'loadeddata',()=>{video.src=url;video.load();});
     if(!Number.isFinite(video.duration) || !video.duration)throw Error('This video has no readable duration. Try an MP4 export.');
+    if(video.duration>600||video.videoWidth*video.videoHeight>9000000)throw Error('Choose a clip under 10 minutes and 9 megapixels.');
     return {width:video.videoWidth,height:video.videoHeight,duration:video.duration,animated:true,kind:'Video',close,
       async at(sec){const t=Math.min(sec,Math.max(0,video.duration-0.001));if(Math.abs(video.currentTime-t)>0.0001)await eventOnce(video,'seeked',()=>{video.currentTime=t;});return video;}};
   }catch(e){close();throw e;}
@@ -111,32 +116,44 @@ async function encode(c,q) {
   const encoder=await wasm;const image=c.getContext('2d').getImageData(0,0,c.width,c.height);
   return new Uint8Array(encoder.encode(image.data,c.width,c.height,{...defaultOptions,quality:q*100}));
 }
-export async function exportSticker(media,start,end,fit,progress,side=512,budget=0,width=side,height=side) {
+export async function exportSticker(media,start,end,fit,progress,side=512,budget=0,width=side,height=side,whatsapp=false) {
   if(![256,384,512,768,1024].includes(side))throw Error("Choose a supported size.");
   const output=canvas(width,height),ctx=output.getContext('2d',{willReadFrequently:true});
-  const duration=Math.min(10,Math.max(0,end-start));
-  const animated=media.animated && duration>=0.04;
+  const duration=Math.max(0,end-start);
+  if(duration>10.00001)throw Error('Shorten the selection to 10 seconds or increase playback speed.');
+  const animated=media.animated;
   const max=budget || (animated?500000:100000);
   const attempts=[[12,.82],[10,.64],[8,.48],[6,.37],[4,.25],[3,.15]];
   for(let pass=0;pass<attempts.length;pass++){
     const [fps,q]=attempts[pass],count=animated?Math.max(2,Math.round(duration*fps)):1;
     const frames=[];let sum=0;
     const report=completed=>{
-      if(pass===0)progress('Encoding frames',Math.floor(100*completed/count));
+      if(pass===0)progress('Encoding frames · '+completed+'/'+count,Math.min(99,Math.floor(100*completed/count)));
       else progress('Optimizing size · pass '+pass+' · frame '+completed+'/'+count);
     };
     report(0);
     for(let i=0;i<count;i++){
       const frame=await media.at(start+i*duration/count);draw(ctx,media,frame,fit);
+      if(whatsapp){
+        // A transparent two-pixel safety margin around the entire fitted frame.
+        const inner=canvas(width-4,height-4);inner.getContext('2d').drawImage(output,0,0,inner.width,inner.height);
+        ctx.clearRect(0,0,width,height);ctx.drawImage(inner,2,2);inner.width=1;
+      }
       const bytes=await encode(output,q);
       const ms=Math.round((i+1)*duration*1000/count)-Math.round(i*duration*1000/count);
-      frames.push({bytes,ms});sum+=bytes.length;
+      const previous=frames.at(-1);
+      if(animated && i+1<count && previous && previous.bytes.length===bytes.length && previous.bytes.every((v,j)=>v===bytes[j]))previous.ms+=ms;
+      else {frames.push({bytes,ms});sum+=bytes.length;}
       if(sum>max)break;
       if(i+1<count)report(i+1);
     }
-    if(frames.length===count && sum<=max){const blob=animated?animation(frames,width,height):new Blob([frames[0].bytes],{type:'image/webp'});if(blob.size<=max){progress('Sticker ready',100);return blob;}}
+    if(sum<=max){const blob=animated?animation(frames,width,height):new Blob([frames[0].bytes],{type:'image/webp'});if(blob.size<=max){progress('Validating output');
+      inspectSticker(new Uint8Array(await blob.arrayBuffer()),{width,height,animated,maxBytes:max,alpha:whatsapp});
+      const bitmap=await createImageBitmap(blob).catch(()=>null);
+      if(bitmap){if(bitmap.width!==width||bitmap.height!==height)throw Error('Output could not be decoded at the requested size.');bitmap.close();}
+      progress('Completed',100);return blob;}}
   }
-  throw Error('This clip exceeds the selected file limit. Choose a larger limit, smaller dimensions, or a shorter clip.');
+  throw Error('This clip exceeds the selected file limit. Shorten the selection or simplify the effects and retry.');
 }
 
 window.LoopcutEngine={openMedia,fromLink,fetchMedia,draw,exportSticker};

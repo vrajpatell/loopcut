@@ -44,6 +44,6 @@ export function CopySticker({source,name}:{source:Blob|string;name:string}){
  }
  if(!gif)return status==='error'?<button onClick={()=>setAttempt(n=>n+1)}>Couldn’t load sticker. Retry</button>:<p role="status">Preparing sticker…</p>;
  return <div><div className="result-art"><img src={gif.url} alt={name} style={{WebkitTouchCallout:'default',pointerEvents:'auto'} as React.CSSProperties}/></div>
- {status!=='manual'&&<button className="primary lime" onClick={copy}>{status==='copied'?'Copied':'Copy sticker'}</button>}
- <p aria-live="polite">{status==='manual'?'Press and hold the sticker (or right-click), choose Copy Image or Copy, then paste it in your chat.':'Copy the sticker and paste it in your chat.'}</p></div>;
+ {status!=='manual'&&<button className="primary lime" onClick={copy}>{status==='copied'?'GIF copied':'Copy GIF'}</button>}
+ <p aria-live="polite">{status==='manual'?'This browser can copy the preview as an image using its image menu.':'Copies GIF media. The receiving app chooses how to display it.'}</p></div>;
 }

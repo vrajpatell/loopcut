@@ -14,15 +14,11 @@ export async function GET(_req:Request,ctx:Context){
 }
 export async function POST(req:Request,ctx:Context){
   const {path}=await ctx.params;
-  if(path.length!==2 || !['exports','stickers'].includes(path[0]) || !validId(path[1]))return fail('Invalid sticker ID',400);
+  if(path.length!==2 || path[0]!=='exports' || !validId(path[1]))return fail('Invalid sticker ID',400);
   if(req.headers.get('origin')!==new URL(req.url).origin)return fail('Open Loopcut to create stickers',403);
-  const sharing=path[0]==='stickers';
-  if(sharing && req.headers.get('content-type')!=='image/webp')return fail('Expected WebP',415);
   try{
-    const body=sharing?await req.arrayBuffer():undefined;
-    if(body && (body.byteLength<20 || body.byteLength>2097152))return fail('Invalid file size',413);
     const token=await getVercelOidcToken();
-    const response=await fetch(service+'/'+path.join('/'),{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':sharing?'image/webp':'application/json'},body,signal:AbortSignal.timeout(12000)});
+    const response=await fetch(service+'/'+path.join('/'),{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(12000)});
     if(!response.ok)return fail('Could not save. Please try again.',response.status);
     return Response.json({ok:true});
   }catch{return fail('Could not save. Please try again.',503);}
