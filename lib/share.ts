@@ -13,3 +13,18 @@ export function findSharedLink(...fields:unknown[]):string|null{
  }
  return null;
 }
+
+// Relative Location keeps the browser on the host it used. request.url can name
+// an internal host behind proxies or custom domains.
+export const relativeRedirect=(path:string)=>new Response(null,{status:303,headers:{Location:path,'Cache-Control':'no-store'}});
+
+// Server fallback for share-target POSTs that arrive before the service worker
+// is active. Reads small text-only shares and never stores or forwards files.
+export async function shareFallback(request:Request){
+ let target='/?shared=retry';
+ const size=Number(request.headers.get('content-length')||0);
+ if(size>0&&size<=65536){
+  try{const data=await request.formData();const link=findSharedLink(data.get('url'),data.get('text'),data.get('title'));if(link)target='/?shared=link&url='+encodeURIComponent(link);}catch{}
+ }
+ return relativeRedirect(target);
+}

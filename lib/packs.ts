@@ -75,6 +75,6 @@ export function telegramFiles(meta:{title:string},items:{bytes:Uint8Array;ext:'w
 }
 
 export function packFileName(title:string,target:PackTarget){
- const base=title.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,60)||'LoopCut pack';
+ const base=title.replace(/[^\p{L}\p{N} _-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,60).trim()||'LoopCut pack';
  return target==='whatsapp'?base+'.wastickers':base+' Telegram.zip';
 }
