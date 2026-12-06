@@ -10,6 +10,8 @@ import {Batch} from './batch';
 import {Timeline} from './timeline';
 import {EditorControls} from './editor-controls';
 import {LibraryPanel} from './library-panel';
+import {InstallButton} from './install-button';
+import {shareCache,sharedMediaKey} from '../lib/share';
 import {editedMedia,defaults,type Edits} from '../lib/editor';
 const samples=[{key:'cat',name:'Cool Cat',color:'lilac'},{key:'frog',name:'Coffee Break',color:'mint'},{key:'ghost',name:'Ghost Mode',color:'peach'}];
 type Saved={id:string;name:string;blob:Blob;date:number;format:string;side?:number;width?:number;height?:number;url:string};
@@ -73,10 +75,28 @@ export default function Studio(){
  const loadInitial=useEffectEvent(()=>loadSample(samples[0],false));
  const endSession=useEffectEvent(()=>finish());
  const pasteFile=useEffectEvent((f:File)=>upload(f));
+ // Media shared from another app arrives through the service worker (public/sw.js).
+ const receiveShare=useEffectEvent(async(kind:string,link:string|null)=>{
+   if(kind==='link'&&link){setTab('link');setUrl(link);await load(e=>e.fromLink(link,importXPost),'Shared link');return;}
+   if(kind==='file'){
+     try{
+       const cache=await caches.open(shareCache),response=await cache.match(sharedMediaKey);
+       await cache.delete(sharedMediaKey);
+       if(response){
+         let title='Shared media';try{title=decodeURIComponent(response.headers.get('x-file-name')||title)}catch{}
+         const blob=await response.blob();setTab('file');await load(async()=>blob,title);return;
+       }
+     }catch{}
+   }
+   await loadSample(samples[0],false);
+   setError(kind==='file'?'The shared file is no longer available. Share it again or upload it here.':kind==='retry'?'LoopCut was still setting up. Share the file again.':'Nothing to import from that share. Share a post link, video, GIF or image.');
+ });
  useEffect(()=>{
    // Older versions stored WebPs here. New sessions use memory only.
    try{indexedDB.deleteDatabase('loopcut-studio');}catch{}
-   let mounted=true;queueMicrotask(()=>{if(mounted)void loadInitial()});
+   const params=new URLSearchParams(location.search),shared=params.get('shared');
+   if(shared)window.history.replaceState(null,'',location.pathname);
+   let mounted=true;queueMicrotask(()=>{if(!mounted)return;if(shared)void receiveShare(shared,params.get('url'));else void loadInitial()});
    const restore=(event:PageTransitionEvent)=>{if(event.persisted)location.reload()};
    window.addEventListener('pagehide',endSession);
    window.addEventListener('pageshow',restore);
@@ -112,7 +132,7 @@ export default function Studio(){
    }catch(err){if(exportSession===session.current)setExportError(controller.signal.aborted?'Export cancelled. Your edits are ready to retry.':err instanceof Error?err.message:'Export failed.');}finally{model.close();cancellation.current=null;lock.current=false;setBusy('');}
  }
  const duration=end-start;
- return <><header className="site-head"><div className="head-inner"><Link className="brand-link" href="/" aria-label="Loopcut home"><AppLogo/></Link><nav aria-label="Main navigation"><button className={!dialog||dialog==='result'?'nav active':'nav'} onClick={()=>setDialog('')}><Sticker/>Sticker studio</button><button className="nav" onClick={()=>setDialog('saved')}><FolderOpen/>My library</button></nav><button className="help" onClick={()=>setDialog('help')}><BookOpen/> <span>Quick guide</span></button></div></header>
+ return <><header className="site-head"><div className="head-inner"><Link className="brand-link" href="/" aria-label="Loopcut home"><AppLogo/></Link><nav aria-label="Main navigation"><button className={!dialog||dialog==='result'?'nav active':'nav'} onClick={()=>setDialog('')}><Sticker/>Sticker studio</button><button className="nav" onClick={()=>setDialog('saved')}><FolderOpen/>My library</button></nav><InstallButton/><button className="help" onClick={()=>setDialog('help')}><BookOpen/> <span>Quick guide</span></button></div></header>
  <main><section className="intro"><div><h1>Sticker Studio<Spark className="heading-spark"/></h1><p>Turn your favorite clips and GIFs into stickers for your chats.</p></div></section>
  <div className="workspace"><section className="panel source-panel"><div className="panel-head"><span className="icon-box green"><Clapperboard/></span><h2>Add media</h2></div>
  <div className="source-body"><div className="tabs"><button className={tab==='link'?'chosen':''} onClick={()=>setTab('link')}><Link2/>Paste link</button><button className={tab==='file'?'chosen':''} onClick={()=>setTab('file')}><Upload/>Upload file</button></div>

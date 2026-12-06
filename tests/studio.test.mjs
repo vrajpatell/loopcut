@@ -31,3 +31,59 @@ test('limit local import windows and allow retry after expiration',()=>{
  for(let i=0;i<24;i++)assert.ok(allowImport('test-window',1000));
  assert.equal(allowImport('test-window',1001),false);assert.ok(allowImport('test-window',62000));
 });
+
+import {outlineMask,hexColor} from '../lib/outline.ts';
+import {describeWebp} from '../public/validate.mjs';
+import {planPack,whatsappFiles,telegramFiles,packFileName} from '../lib/packs.ts';
+import {findSharedLink} from '../lib/share.ts';
+
+const frame=color=>sharp({create:{width:512,height:512,channels:4,background:color}}).png().toBuffer();
+const animated=await sharp([await frame('#ff000088'),await frame('#0000ff88')],{join:{animated:true}}).webp({delay:[100,100],loop:0}).toBuffer();
+const item=(bytes,name='s')=>({name,bytes:new Uint8Array(bytes)});
+
+test('outline grows a subject by the requested radius with a soft edge',()=>{
+ const w=41,h=41,rgba=new Uint8Array(w*h*4);rgba[(20*w+20)*4+3]=255;
+ const mask=outlineMask(rgba,w,h,6);
+ assert.equal(mask[20*w+20],255);assert.equal(mask[20*w+26],255);assert.equal(mask[26*w+20],255);
+ assert.equal(mask[20*w+28],0);assert.equal(mask[0],0);
+ assert.ok(mask[24*w+24]>0,'diagonal reach is roughly circular');
+ assert.equal(outlineMask(rgba,w,h,0).reduce((a,b)=>a+b,0),0);
+ assert.deepEqual(hexColor('#ff8000'),[255,128,0]);assert.deepEqual(hexColor('bad'),[255,255,255]);
+});
+test('read WebP canvas size and animation flag from the header',async()=>{
+ assert.deepEqual(describeWebp(transparent),{width:512,height:512,animated:false});
+ assert.deepEqual(describeWebp(animated),{width:512,height:512,animated:true});
+ const lossy=await sharp({create:{width:300,height:200,channels:3,background:'#123456'}}).webp().toBuffer();
+ assert.deepEqual(describeWebp(lossy),{width:300,height:200,animated:false});
+ assert.throws(()=>describeWebp(new Uint8Array(40)));
+});
+test('WhatsApp pack checks count, size, canvas and mixed animation',async()=>{
+ const ok=planPack([item(transparent),item(transparent),item(transparent)],'whatsapp',{title:'Cats'});
+ assert.equal(ok.ok,true);assert.equal(ok.animated,false);
+ assert.match(planPack([item(transparent),item(transparent)],'whatsapp',{title:'Cats'}).problems.join(),/at least 3/);
+ assert.match(planPack([item(transparent),item(transparent),item(animated)],'whatsapp',{title:'Cats'}).problems.join(),/mixes 1 animated and 2 static/);
+ const small=await sharp({create:{width:256,height:256,channels:4,background:'#33669988'}}).webp().toBuffer();
+ assert.match(planPack([item(transparent),item(transparent),item(small,'tiny')],'whatsapp',{title:'Cats'}).problems.join(),/“tiny” is 256 × 256/);
+ assert.match(planPack(Array(31).fill(item(transparent)),'whatsapp',{title:'Cats'}).problems.join(),/at most 30/);
+ assert.match(planPack([item(transparent),item(transparent),item(transparent)],'whatsapp',{title:'  '}).problems.join(),/title/);
+ assert.equal(planPack([item(animated),item(animated),item(animated)],'whatsapp',{title:'Moves'}).animated,true);
+});
+test('WhatsApp pack archive has metadata, tray and numbered stickers',()=>{
+ const files=whatsappFiles({title:' Cats ',author:''},[item(transparent),item(transparent)],new Uint8Array([1]));
+ assert.deepEqual(Object.keys(files).sort(),['01.webp','02.webp','author.txt','title.txt','tray.png']);
+ assert.equal(new TextDecoder().decode(files['title.txt']),'Cats');assert.equal(new TextDecoder().decode(files['author.txt']),'LoopCut');
+ assert.equal(packFileName('My/Pack*','whatsapp'),'MyPack.wastickers');assert.equal(packFileName('','telegram'),'LoopCut pack Telegram.zip');
+});
+test('Telegram plan turns animated stickers into stills and lists steps',()=>{
+ const plan=planPack([item(transparent),item(animated)],'telegram',{title:'Mix'});
+ assert.equal(plan.ok,true);assert.deepEqual(plan.stills,[1]);assert.match(plan.notes[0],/still images/);
+ const files=telegramFiles({title:'Mix'},[{bytes:new Uint8Array(transparent),ext:'webp'},{bytes:new Uint8Array([1]),ext:'png'}],new Uint8Array([2]));
+ assert.deepEqual(Object.keys(files).sort(),['01.webp','02.png','HOW-TO-ADD.txt','icon.png']);
+ assert.match(new TextDecoder().decode(files['HOW-TO-ADD.txt']),/@Stickers/);
+});
+test('find a link in shared url, text or title fields',()=>{
+ assert.equal(findSharedLink(null,'Look at this https://x.com/a/status/123?s=20).'),'https://x.com/a/status/123?s=20');
+ assert.equal(findSharedLink('https://media.giphy.com/a.gif','ignored https://b.example'),'https://media.giphy.com/a.gif');
+ assert.equal(findSharedLink('','no links here',undefined),null);
+ assert.equal(findSharedLink('javascript:alert(1)'),null);
+});

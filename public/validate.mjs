@@ -48,3 +48,16 @@ export function inspectSticker(bytes,{width=512,height=512,animated=false,maxByt
  }else check(sections);
  return {width,height,frames:animated?frames.length:1,durationMs:duration,bytes:bytes.length};
 }
+
+// Reads the canvas size and animation flag of a WebP without decoding it.
+export function describeWebp(bytes) {
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const tag=p=>String.fromCharCode(...bytes.subarray(p,p+4));
+ const u24=p=>bytes[p]+256*bytes[p+1]+65536*bytes[p+2];
+ if(bytes.length<30||tag(0)!=='RIFF'||tag(8)!=='WEBP')throw Error('Not a WebP file');
+ const type=tag(12),at=20;
+ if(type==='VP8X')return {width:u24(at+4)+1,height:u24(at+7)+1,animated:Boolean(bytes[at]&2)};
+ if(type==='VP8L'){const bits=view.getUint32(at+1,true);return {width:1+(bits&16383),height:1+((bits>>>14)&16383),animated:false};}
+ if(type==='VP8 ')return {width:view.getUint16(at+6,true)&16383,height:view.getUint16(at+8,true)&16383,animated:false};
+ throw Error('Unknown WebP layout');
+}
