@@ -72,7 +72,7 @@ test('WhatsApp pack archive has metadata, tray and numbered stickers',()=>{
  const files=whatsappFiles({title:' Cats ',author:''},[item(transparent),item(transparent)],new Uint8Array([1]));
  assert.deepEqual(Object.keys(files).sort(),['01.webp','02.webp','author.txt','title.txt','tray.png']);
  assert.equal(new TextDecoder().decode(files['title.txt']),'Cats');assert.equal(new TextDecoder().decode(files['author.txt']),'LoopCut');
- assert.equal(packFileName('My/Pack*','whatsapp'),'MyPack.wastickers');assert.equal(packFileName('','telegram'),'LoopCut pack Telegram.zip');
+ assert.equal(packFileName('My/Pack*','whatsapp'),'My Pack.wastickers');assert.equal(packFileName('Café Cats 😺 / v2','whatsapp'),'Café Cats v2.wastickers');assert.equal(packFileName('','telegram'),'LoopCut pack Telegram.zip');
 });
 test('Telegram plan turns animated stickers into stills and lists steps',()=>{
  const plan=planPack([item(transparent),item(animated)],'telegram',{title:'Mix'});
@@ -86,4 +86,16 @@ test('find a link in shared url, text or title fields',()=>{
  assert.equal(findSharedLink('https://media.giphy.com/a.gif','ignored https://b.example'),'https://media.giphy.com/a.gif');
  assert.equal(findSharedLink('','no links here',undefined),null);
  assert.equal(findSharedLink('javascript:alert(1)'),null);
+});
+
+test('share-target fallback redirects relative to the requesting host',async()=>{
+ const {shareFallback:POST,relativeRedirect}=await import('../lib/share.ts');const GET=()=>relativeRedirect('/');
+ const form=new FormData();form.set('text','see https://x.com/a/status/42');
+ const body=new Request('http://internal:3000/share-target',{method:'POST',body:form});
+ const sized=new Request(body.url,{method:'POST',body:await body.arrayBuffer(),headers:{'content-type':body.headers.get('content-type'),'content-length':'200'}});
+ const text=await POST(sized);
+ assert.equal(text.status,303);assert.equal(text.headers.get('location'),'/?shared=link&url='+encodeURIComponent('https://x.com/a/status/42'));
+ const big=await POST(new Request('http://internal:3000/share-target',{method:'POST',body:'x',headers:{'content-length':'999999'}}));
+ assert.equal(big.headers.get('location'),'/?shared=retry');
+ assert.equal(GET().headers.get('location'),'/');
 });
