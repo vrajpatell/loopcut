@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {entries,update,remove,type Entry} from '../lib/library';
+import {PackExport} from './pack-export';
 function Thumb({blob}:{blob:Blob}){const [url,set]=useState('');useEffect(()=>{const u=URL.createObjectURL(blob);queueMicrotask(()=>set(u));return()=>URL.revokeObjectURL(u)},[blob]);return url?<img src={url} width="72" alt=""/>:null}
 export function LibraryPanel(){
  const [rows,set]=useState<Entry[]>([]),[query,search]=useState(''),[favorites,fav]=useState(false),[msg,note]=useState('');
@@ -15,7 +16,7 @@ export function LibraryPanel(){
   }catch{note('Could not export this collection.')}
  }
  return <div className="guide"><label>Search names or packs<input value={query} onChange={e=>search(e.target.value)}/></label><label><input type="checkbox" checked={favorites} onChange={e=>fav(e.target.checked)}/> Favorites</label>
- {visible.map(r=><article className="library-row" key={r.id}><Thumb blob={r.blob}/><div><label>Name<input defaultValue={r.name} onBlur={async e=>{await update({...r,name:e.target.value.trim()||r.name});await refresh()}}/></label><label>Collection<input defaultValue={r.pack} onBlur={async e=>{await update({...r,pack:e.target.value.trim()});await refresh()}}/></label>
+ {visible.map(r=><article className="library-row" key={r.id}><Thumb blob={r.blob}/><div><small className="library-format">{r.format}</small><label>Name<input defaultValue={r.name} onBlur={async e=>{await update({...r,name:e.target.value.trim()||r.name});await refresh()}}/></label><label>Collection<input defaultValue={r.pack} onBlur={async e=>{await update({...r,pack:e.target.value.trim()});await refresh()}}/></label>
  <button onClick={async()=>{await update({...r,favorite:!r.favorite});await refresh()}}>{r.favorite?'Unfavorite':'Favorite'}</button> <button onClick={async()=>{await remove(r.id);await refresh()}}>Delete</button></div></article>)}
- {visible.length?<button className="primary" onClick={zip}>Download collection ZIP</button>:<p>No saved stickers match.</p>}<p role="status">{msg}</p></div>;
+ {visible.length?<button className="primary" onClick={zip}>Download collection ZIP</button>:<p>No saved stickers match.</p>}<PackExport rows={rows}/><p role="status">{msg}</p></div>;
 }

@@ -12,6 +12,7 @@ export function EditorControls({value,change,undo,redo,canUndo,canRedo,animated}
  <label>Mask quality<select value={value.quality} onChange={e=>set('quality',e.target.value)}>{['Fast','Balanced','High quality'].map(v=><option key={v}>{v}</option>)}</select></label>
  {value.mode==='tap'&&<p>Tap each subject on the original preview, then turn off Preview original. <button onClick={()=>set('points',[])}>Clear selection ({value.points.length})</button></p>}
  {value.mode==='selected'&&<fieldset><legend>Subject categories</legend>{classes.slice(1).map((v,i)=><label key={v}><input type="checkbox" checked={value.selected.includes(i+1)} onChange={e=>set('selected',e.target.checked?[...value.selected,i+1]:value.selected.filter(id=>id!==i+1))}/>{v}</label>)}</fieldset>}</div>}
+ <div className="settings outline-settings">{slider('outline','Sticker outline (%)',0,6,.5)}{value.outline>0&&<label>Outline color<input type="color" value={value.outlineColor} onChange={e=>set('outlineColor',e.target.value)}/></label>}</div>
  <details><summary>Adjust appearance and playback</summary><div className="settings adjustments">
  {slider('padding','Padding (%)',0,30,1)}{slider('angle','Rotate (°)',-180,180,5)}{slider('zoom','Zoom',.5,2,.05)}
  {slider('brightness','Brightness',.25,2,.05)}{slider('contrast','Contrast',.25,2,.05)}{slider('saturation','Saturation',0,2,.05)}
