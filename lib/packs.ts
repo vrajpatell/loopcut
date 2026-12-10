@@ -3,7 +3,7 @@
 import {describeWebp,inspectSticker} from '../public/validate.mjs';
 
 export type PackTarget='whatsapp'|'telegram';
-export type PackItem={name:string;bytes:Uint8Array};
+type PackItem={name:string;bytes:Uint8Array};
 export type PackPlan={ok:boolean;animated:boolean;problems:string[];notes:string[];stills:number[]};
 
 // WhatsApp: https://github.com/WhatsApp/stickers (Android/README.md)

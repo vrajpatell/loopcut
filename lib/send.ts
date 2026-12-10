@@ -1,56 +1,31 @@
-// Chooses how a finished sticker leaves LoopCut on this device, so animated
-// stickers keep moving wherever the platform allows it.
+// How a finished sticker gets into WhatsApp as a real sticker on each device.
 //
-// Browsers decide what a web page may put on the clipboard. Chromium on
-// Android and desktop only accepts still PNG images there, so copying cannot
-// carry animation on those devices. Sending the file itself (share sheet,
-// drag and drop) or Safari's press-and-hold copy of a GIF keeps every frame.
-export type Caps={
- shareFiles:boolean; // navigator.canShare accepts the sticker file
- clipWebp:boolean;   // ClipboardItem.supports('image/webp')
- clipGif:boolean;    // ClipboardItem.supports('image/gif')
- clipPng:boolean;    // ClipboardItem.supports('image/png')
- apple:boolean;      // iPhone or iPad WebKit
- safari:boolean;     // Safari itself (other iOS browsers do not copy GIF animation)
- touch:boolean;      // coarse pointer
-};
-export type Primary='copy-webp'|'copy-gif'|'copy-png'|'share'|'drag';
-export type SendPlan={
- primary:Primary;
- label:string;
- help:string;
- still:boolean;        // offer "Copy still image" as an extra
- share:boolean;        // offer the share sheet as an extra
- holdGif:boolean;      // show a GIF that press-and-hold copies with motion
- draggable:boolean;    // the preview can be dragged into a chat
-};
+// - iPhone and iPad: press and hold a GIF, tap Copy, and paste it into a
+//   WhatsApp chat; WhatsApp sends pasted GIFs and cut-out images as stickers.
+//   Safari only lets a page copy text and PNG, so moving stickers rely on the
+//   system press-and-hold copy, which keeps every GIF frame.
+// - Android and computers: browsers hand shared or pasted files to WhatsApp
+//   as photos. WhatsApp's own sticker maker (sticker icon → Create) turns a
+//   saved file into a sticker.
+export type Platform='ios'|'android'|'desktop';
+export type SendPlan={platform:Platform;holdToCopy:boolean;copyButton:boolean;steps:string[];note:string};
 
-export function planSend(c:Caps,animated:boolean):SendPlan{
- const holdGif=animated&&c.apple&&c.safari;
- const draggable=!c.touch;
- if(!animated){
-  if(c.clipPng)return {primary:'copy-png',label:'Copy sticker',help:'Paste it into any chat.',still:false,share:c.shareFiles,holdGif:false,draggable};
-  if(c.shareFiles)return {primary:'share',label:'Send sticker',help:'Pick WhatsApp or another app in the share menu.',still:false,share:false,holdGif:false,draggable};
-  return {primary:'drag',label:'Download sticker',help:'Or drag the sticker straight into your chat.',still:false,share:false,holdGif:false,draggable:true};
- }
- const extras={still:c.clipPng,holdGif,draggable};
- if(c.clipWebp)return {primary:'copy-webp',label:'Copy sticker',help:'Paste it into any chat. It keeps moving.',share:c.shareFiles,...extras};
- if(c.clipGif)return {primary:'copy-gif',label:'Copy sticker',help:'Paste it into any chat. It keeps moving.',share:c.shareFiles,...extras};
- if(c.shareFiles)return {primary:'share',label:'Send sticker',
-  help:holdGif?'Pick WhatsApp in the share menu, or press and hold the sticker and tap Copy. Both keep it moving.':'Pick WhatsApp in the share menu. It keeps moving.',
-  share:false,...extras};
- if(holdGif)return {primary:'copy-gif',label:'Copy sticker',help:'Press and hold the sticker, tap Copy, then paste. It keeps moving.',share:false,...extras};
- return {primary:'drag',label:'Download sticker',help:'Drag the sticker into your WhatsApp chat to send it moving. Copying here only gives a still image.',share:false,...extras,draggable:true};
+export function detectPlatform(ua:string,maxTouchPoints=0,platform=''):Platform{
+ if(/iPhone|iPad|iPod/.test(ua)||(platform==='MacIntel'&&maxTouchPoints>1))return 'ios';
+ if(/Android/.test(ua))return 'android';
+ return 'desktop';
 }
 
-export function detectCaps(file:File):Caps{
- const supports=(t:string)=>{try{return Boolean(navigator.clipboard?.write&&window.ClipboardItem?.supports?.(t))}catch{return false}};
- const ua=navigator.userAgent;
- const apple=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- let shareFiles=false;try{shareFiles=Boolean(navigator.canShare?.({files:[file]}))}catch{}
+export function planSend(platform:Platform,animated:boolean):SendPlan{
+ if(platform==='ios')return {
+  platform,holdToCopy:true,copyButton:!animated,
+  steps:[animated?'Press and hold the sticker, then tap Copy.':'Tap Copy sticker, or press and hold it and tap Copy.','Open a WhatsApp chat, paste and tap Send. It arrives as a sticker.'],
+  note:animated?'Press and hold keeps the animation. Copy buttons in Safari can only copy still images.':''
+ };
+ const where=platform==='android'?'In a WhatsApp chat, tap the sticker icon → Create':'In WhatsApp Web or Desktop, open Emoji → Stickers → Create';
  return {
-  shareFiles,clipWebp:supports('image/webp'),clipGif:supports('image/gif'),clipPng:supports('image/png'),
-  apple,safari:apple&&/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua),
-  touch:typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches
+  platform,holdToCopy:false,copyButton:false,
+  steps:['Download the sticker.',where+' and choose the downloaded sticker.'],
+  note:animated?'Browsers send shared files to WhatsApp as photos, so use Create. For moving stickers that always stay animated, add them to a pack from My library.':''
  };
 }
