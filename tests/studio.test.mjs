@@ -99,3 +99,24 @@ test('share-target fallback redirects relative to the requesting host',async()=>
  assert.equal(big.headers.get('location'),'/?shared=retry');
  assert.equal(GET().headers.get('location'),'/');
 });
+
+import {planSend} from '../lib/send.ts';
+const caps=(o={})=>({shareFiles:false,clipWebp:false,clipGif:false,clipPng:true,apple:false,safari:false,touch:false,...o});
+test('send plan keeps animated stickers moving on every device type',()=>{
+ const android=planSend(caps({shareFiles:true,touch:true}),true);
+ assert.equal(android.primary,'share');assert.equal(android.still,true);assert.equal(android.holdGif,false);
+ const iphone=planSend(caps({shareFiles:true,touch:true,apple:true,safari:true,clipPng:true}),true);
+ assert.equal(iphone.primary,'share');assert.equal(iphone.holdGif,true);assert.match(iphone.help,/press and hold/);
+ assert.equal(planSend(caps({touch:true,apple:true,safari:false}),true).holdGif,false,'Chrome on iPhone does not copy GIF motion');
+ const desktop=planSend(caps(),true);
+ assert.equal(desktop.primary,'drag');assert.equal(desktop.draggable,true);assert.equal(desktop.still,true);
+ assert.equal(planSend(caps({clipWebp:true,shareFiles:true}),true).primary,'copy-webp');
+ assert.equal(planSend(caps({clipGif:true}),true).primary,'copy-gif');
+ const winShare=planSend(caps({shareFiles:true}),true);assert.equal(winShare.primary,'share');assert.equal(winShare.draggable,true);
+});
+test('send plan copies static stickers directly',()=>{
+ const plan=planSend(caps({shareFiles:true}),false);
+ assert.equal(plan.primary,'copy-png');assert.equal(plan.label,'Copy sticker');assert.equal(plan.share,true);assert.equal(plan.still,false);
+ assert.equal(planSend(caps({clipPng:false,shareFiles:true}),false).primary,'share');
+ assert.equal(planSend(caps({clipPng:false}),false).primary,'drag');
+});
