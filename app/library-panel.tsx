@@ -15,8 +15,8 @@ export function LibraryPanel(){
    const a=document.createElement('a');a.href=url;a.download='loopcut-collection.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch{note('Could not export this collection.')}
  }
- return <div className="guide"><label>Search names or packs<input value={query} onChange={e=>search(e.target.value)}/></label><label><input type="checkbox" checked={favorites} onChange={e=>fav(e.target.checked)}/> Favorites</label>
- {visible.map(r=><article className="library-row" key={r.id}><Thumb blob={r.blob}/><div><small className="library-format">{r.format}</small><label>Name<input defaultValue={r.name} onBlur={async e=>{await update({...r,name:e.target.value.trim()||r.name});await refresh()}}/></label><label>Collection<input defaultValue={r.pack} onBlur={async e=>{await update({...r,pack:e.target.value.trim()});await refresh()}}/></label>
- <button onClick={async()=>{await update({...r,favorite:!r.favorite});await refresh()}}>{r.favorite?'Unfavorite':'Favorite'}</button> <button onClick={async()=>{await remove(r.id);await refresh()}}>Delete</button></div></article>)}
+ return <div className="guide library"><div className="settings library-tools"><label>Search names or packs<input type="search" value={query} onChange={e=>search(e.target.value)}/></label><label className="check"><input type="checkbox" checked={favorites} onChange={e=>fav(e.target.checked)}/> Favorites</label></div>
+ {visible.map(r=><article className="library-row" key={r.id}><Thumb blob={r.blob}/><div className="library-fields"><small className="library-format">{r.format}</small><label>Name<input defaultValue={r.name} onBlur={async e=>{await update({...r,name:e.target.value.trim()||r.name});await refresh()}}/></label><label>Collection<input defaultValue={r.pack} onBlur={async e=>{await update({...r,pack:e.target.value.trim()});await refresh()}}/></label>
+ <div className="library-actions"><button onClick={async()=>{await update({...r,favorite:!r.favorite});await refresh()}}>{r.favorite?'Unfavorite':'Favorite'}</button><button onClick={async()=>{await remove(r.id);await refresh()}}>Delete</button></div></div></article>)}
  {visible.length?<button className="primary" onClick={zip}>Download collection ZIP</button>:<p>No saved stickers match.</p>}<PackExport rows={rows}/><p role="status">{msg}</p></div>;
 }

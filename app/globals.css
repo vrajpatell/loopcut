@@ -28,3 +28,99 @@ dialog{padding:0;width:min(440px,calc(100% - 32px));max-height:85vh;border:1.5px
 .result .send-help{margin:.5rem 0 .2rem;font-size:13px}
 .result .send-steps{text-align:left;margin:.4rem auto .9rem;padding-left:1.3rem;max-width:30rem;font-size:14px;line-height:1.55}
 .result .send-steps li{margin:.25rem 0}
+
+/* ===== Responsive layout system =====
+   One set of fluid rules so every screen size gets aligned controls:
+   spacing scales with the viewport, form rows wrap into equal-width
+   columns, controls share one height, touch screens get 44px targets,
+   dialogs fit the visible viewport and content clears device notches. */
+:root{--gutter:clamp(16px,4vw,45px);--control-h:40px;--tap:40px;--control-border:#95988f}
+@media(pointer:coarse){:root{--control-h:44px;--tap:44px}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.head-inner,main{padding-left:max(var(--gutter),env(safe-area-inset-left));padding-right:max(var(--gutter),env(safe-area-inset-right))}
+main{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:720px){.head-inner{gap:8px}}
+
+/* Header and small buttons: comfortable, consistent targets */
+.nav,.help{min-height:var(--tap);justify-content:center}
+.help{min-width:var(--tap)}
+.play{width:calc(var(--tap) - 4px);height:calc(var(--tap) - 4px);flex:none}
+.tabs button{height:calc(var(--control-h) - 2px)}
+.dialog-head button{width:var(--tap);height:var(--tap);margin:-6px -8px -6px 8px;border-radius:8px;flex:none}
+.dialog-head button:hover{background:#f3f3ed}
+
+/* Form rows: equal columns that wrap by available width, aligned on the control line */
+.settings,.editor-controls .settings,.editor-box>.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25rem),1fr));gap:.75rem 1rem;align-items:end;margin:.8rem 0}
+.settings>label{display:flex;flex-direction:column;justify-content:flex-end;gap:.35rem;min-width:0;font-size:13px;font-weight:650;line-height:1.25}
+.settings input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),.settings select,.library-row input{height:var(--control-h);width:100%;min-width:0;margin:0;padding:0 .7rem;border:1px solid var(--control-border);border-radius:8px;background:#fff;font-size:14px}
+.settings select{padding-right:.4rem}
+.settings>label.check{flex-direction:row;align-items:center;justify-content:flex-start;gap:.55rem;min-height:var(--control-h);font-size:14px;font-weight:600}
+.settings input[type=checkbox],.ai-toggle input[type=checkbox]{flex:none;width:1.2rem;height:1.2rem;margin:0;accent-color:#397631}
+.settings>label.range{gap:0}
+.range-head{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.range-value{font:600 12px/1 ui-monospace,Consolas,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
+.settings input[type=range]{width:100%;height:var(--control-h);margin:0;padding:0;accent-color:var(--ink);background:none}
+.settings input[type=color]{width:100%;height:var(--control-h);margin:0;padding:3px;border:1px solid var(--control-border);border-radius:8px;background:#fff;cursor:pointer}
+.settings fieldset{grid-column:1/-1;min-width:0;margin:0;border:1px solid var(--edge);border-radius:8px;padding:.5rem .75rem;display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.settings fieldset>label.check{display:inline-flex;align-items:center;gap:.4rem;min-height:var(--control-h)}
+.settings>p{grid-column:1/-1;font-size:13px;line-height:1.5;color:var(--muted)}
+.editor-controls{padding:1rem 0}
+.ai-toggle{min-height:var(--tap)}
+
+/* Disclosure toggles get a full-height tap area */
+.editor-controls summary,.batch summary,.pack-export summary,.timeline summary{display:list-item;padding:calc((var(--tap) - 1.4em)/2) 0;line-height:1.4;font-weight:650}
+.editor-controls details{margin:.5rem 0}
+
+/* Buttons in action rows share one look and height */
+.edit-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin:.75rem 0}
+.edit-actions button,.edit-actions .button-link,.library-row button,.batch button,.batch a,.timeline button:not(.thumbs button){min-height:var(--tap);padding:0 .95rem;border:1px solid var(--control-border);border-radius:8px;background:#fff;font-size:14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.batch input[type=file]{width:100%;font-size:14px;margin:.4rem 0}
+.batch input[type=file]::file-selector-button{min-height:var(--tap);margin-right:.75rem;padding:0 .95rem;border:1px solid var(--control-border);border-radius:8px;background:#fff;font:inherit;font-weight:650;cursor:pointer}
+
+/* Dialogs fit the visible screen (mobile toolbars included) and keep their header in view */
+dialog{width:min(480px,calc(100% - 24px));max-height:85vh;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+dialog[data-kind=saved]{width:min(720px,calc(100% - 24px))}
+.dialog-head{position:sticky;top:0;z-index:3;background:#fff;gap:12px}
+.dialog-head h2{min-width:0}
+@media(max-width:480px){.dialog-head{padding:14px 16px}.guide,.result,.empty{padding:16px}.dialog-head h2{font-size:21px}}
+
+/* My library: thumbnail + fields that wrap, actions on their own line */
+.library-tools{margin:0 0 .5rem}
+.library-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:.9rem;align-items:start;padding:1rem 0}
+.library-row img{width:72px;height:72px;object-fit:contain;border:1px solid var(--edge);border-radius:10px;background:#f2f3ee}
+.library-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.55rem .75rem;min-width:0}
+.library-fields .library-format{grid-column:1/-1;margin:0}
+.library-fields label{display:flex;flex-direction:column;gap:.3rem;font-size:13px;font-weight:650;min-width:0}
+.library-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem}
+.library .primary{margin-top:.75rem}
+@media(max-width:360px){.library-row{grid-template-columns:56px minmax(0,1fr)}.library-row img{width:56px;height:56px}}
+
+/* Footer: one row on wide screens, a tidy two-column grid on phones */
+@media(max-width:720px){footer{display:grid;grid-template-columns:1fr auto;row-gap:.7rem;align-items:center}footer>:nth-child(even){justify-self:end}}
+
+/* Short landscape phones: give the editor the height */
+@media(max-height:500px) and (orientation:landscape){
+ .head-inner{height:56px}
+ .intro{padding:14px 0 12px}
+ .intro h1{font-size:38px;letter-spacing:-2.4px}
+ .intro p{margin-top:4px;font-size:14px}
+ .whatsapp{display:none}
+ .stage{height:min(300px,72dvh)}
+ .panel-head{height:54px}
+}
+
+/* Very wide screens: a little more room without stretching lines */
+@media(min-width:1800px){main,.head-inner{max-width:1360px}}
+
+/* Refinements from the visual pass */
+.settings>label.wide{grid-column:1/-1}
+.settings:last-child{margin-bottom:0}
+.library-tools{grid-template-columns:minmax(0,1fr) auto}
+.library-fields{grid-template-columns:minmax(0,1fr)}
+@media(min-width:560px){.library-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nav{white-space:nowrap}
+.intro h1{flex-wrap:nowrap;white-space:nowrap}
+@media(max-width:720px){.intro h1{font-size:clamp(34px,12vw,47px);letter-spacing:clamp(-3.1px,-.065em,-2px)}.heading-spark{flex:none}}
+@media(max-width:360px){.brand{font-size:22px;letter-spacing:-1.6px}.brand img{width:28px;height:28px}.nav svg{display:none}.nav{padding:9px 10px}}
+/* Desktop: keep the short Add media panel in view beside the long editor */
+@media(min-width:721px) and (min-height:600px){.workspace>.panel:first-child{position:sticky;top:16px}}
