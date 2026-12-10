@@ -100,23 +100,24 @@ test('share-target fallback redirects relative to the requesting host',async()=>
  assert.equal(GET().headers.get('location'),'/');
 });
 
-import {planSend} from '../lib/send.ts';
-const caps=(o={})=>({shareFiles:false,clipWebp:false,clipGif:false,clipPng:true,apple:false,safari:false,touch:false,...o});
-test('send plan keeps animated stickers moving on every device type',()=>{
- const android=planSend(caps({shareFiles:true,touch:true}),true);
- assert.equal(android.primary,'share');assert.equal(android.still,true);assert.equal(android.holdGif,false);
- const iphone=planSend(caps({shareFiles:true,touch:true,apple:true,safari:true,clipPng:true}),true);
- assert.equal(iphone.primary,'share');assert.equal(iphone.holdGif,true);assert.match(iphone.help,/press and hold/);
- assert.equal(planSend(caps({touch:true,apple:true,safari:false}),true).holdGif,false,'Chrome on iPhone does not copy GIF motion');
- const desktop=planSend(caps(),true);
- assert.equal(desktop.primary,'drag');assert.equal(desktop.draggable,true);assert.equal(desktop.still,true);
- assert.equal(planSend(caps({clipWebp:true,shareFiles:true}),true).primary,'copy-webp');
- assert.equal(planSend(caps({clipGif:true}),true).primary,'copy-gif');
- const winShare=planSend(caps({shareFiles:true}),true);assert.equal(winShare.primary,'share');assert.equal(winShare.draggable,true);
+import {planSend,detectPlatform} from '../lib/send.ts';
+test('detect the platform that decides how WhatsApp receives stickers',()=>{
+ assert.equal(detectPlatform('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1'),'ios');
+ assert.equal(detectPlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15',5,'MacIntel'),'ios','iPad desktop mode');
+ assert.equal(detectPlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15',0,'MacIntel'),'desktop');
+ assert.equal(detectPlatform('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131 Mobile Safari/537.36'),'android');
+ assert.equal(detectPlatform('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131'),'desktop');
 });
-test('send plan copies static stickers directly',()=>{
- const plan=planSend(caps({shareFiles:true}),false);
- assert.equal(plan.primary,'copy-png');assert.equal(plan.label,'Copy sticker');assert.equal(plan.share,true);assert.equal(plan.still,false);
- assert.equal(planSend(caps({clipPng:false,shareFiles:true}),false).primary,'share');
- assert.equal(planSend(caps({clipPng:false}),false).primary,'drag');
+test('send plan uses only routes WhatsApp turns into stickers',()=>{
+ const iosMoving=planSend('ios',true);
+ assert.equal(iosMoving.holdToCopy,true);assert.equal(iosMoving.copyButton,false,'Safari buttons cannot copy GIF frames');
+ assert.match(iosMoving.steps.join(' '),/press and hold.*paste/is);
+ const iosStill=planSend('ios',false);assert.equal(iosStill.copyButton,true);assert.equal(iosStill.note,'');
+ for(const p of ['android','desktop']){
+  const plan=planSend(p,true);
+  assert.equal(plan.holdToCopy,false);assert.equal(plan.copyButton,false);
+  assert.match(plan.steps.join(' '),/Download the sticker.*Create/s);assert.match(plan.note,/pack/);
+  assert.equal(planSend(p,false).note,'');
+ }
+ assert.match(planSend('android',false).steps[1],/sticker icon/);assert.match(planSend('desktop',false).steps[1],/WhatsApp Web/);
 });

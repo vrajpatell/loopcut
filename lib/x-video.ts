@@ -4,11 +4,11 @@ type Variant = {url?:string;src?:string;type?:string;content_type?:string;bitrat
 type Attachment = {type?:string;video_info?:{variants?:Variant[]}};
 type Embed = {id_str?:string;mediaDetails?:Attachment[];video?:{variants?:Variant[]};quoted_tweet?:Embed};
 type MirrorPost = {id?:string;media?:{videos?:{url?:string;variants?:Variant[]}[]};quote?:MirrorPost};
-export type Lookup = {url:string} | {error:string;status:number};
+type Lookup = {url:string} | {error:string;status:number};
 const lookupFailed = 'X’s video services could not load this post. Try again or upload the clip.';
 const noClip = 'This post has no downloadable video or GIF. Choose a post with a clip.';
 
-export function trustedVideo(value?:string) {
+function trustedVideo(value?:string) {
   if(!value)return;
   try {
     const url=new URL(value);

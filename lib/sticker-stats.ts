@@ -1,7 +1,7 @@
 // Keep pending export IDs across reloads. Each receipt has its own key so tabs
 // never overwrite one another's pending exports. The service deduplicates IDs.
 const prefix='loopcut-pending-';
-export async function syncExport(id:string){
+async function syncExport(id:string){
  const response=await fetch('/api/community/exports/'+id,{method:'POST'});
  if(!response.ok)throw Error('Counter temporarily unavailable');
  try{localStorage.removeItem(prefix+id)}catch{}
