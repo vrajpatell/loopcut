@@ -12,7 +12,7 @@ LoopCut turns public X clips, GIFs, videos and images into static or animated st
 
 1. Upload a file, paste an image, choose a sample, or load an accessible public link.
 2. Trim the clip, turn on **Remove background (AI)**, and select the subjects to keep. Preview the original to compare. Additional controls handle transforms, color, captions and playback.
-3. Choose the WhatsApp canvas or a custom WebP size and select **Create sticker**. Review the result, then download, share or copy a supported format. **Copy static image** puts a single PNG frame on the clipboard.
+3. Choose the WhatsApp canvas or a custom WebP size and select **Create sticker**. Review the result. The main button adapts to the device (`lib/send.ts`) so animated stickers keep moving: **Copy sticker** where the browser can copy WebP or GIF, **Send sticker** (share sheet) on phones, press-and-hold copy of a GIF in iPhone Safari, and drag and drop on computers. Chromium only lets pages copy still PNG images, so **Copy still image** is labelled as one frame.
 4. To keep a sticker on this device, select **Save to my library**. Saved items can be renamed, grouped, favorited, searched, exported as a ZIP or deleted. Multiple-file conversion is available under the import controls.
 5. **Sticker outline** adds a die-cut border in any color. It is computed per frame from the subject's alpha, so it follows animated subjects.
 6. **Make a sticker pack** in My library turns one collection into a WhatsApp `.wastickers` file (3–30 stickers at 512 × 512, all static or all animated, with a generated 96 × 96 tray icon) or a Telegram ZIP of numbered files, a 100 × 100 icon and @Stickers instructions. Packs are checked against each platform's limits before download.
